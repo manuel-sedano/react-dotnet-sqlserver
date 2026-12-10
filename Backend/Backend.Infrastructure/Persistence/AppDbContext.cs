@@ -1,4 +1,5 @@
 using Backend.Domain.Registros;
+using Backend.Domain.Tasks;
 using Backend.Infrastructure.Persistence.Converters;
 using Microsoft.EntityFrameworkCore;
 
@@ -9,6 +10,7 @@ public sealed class AppDbContext : DbContext
     public AppDbContext(DbContextOptions<AppDbContext> options) : base(options) { }
 
     public DbSet<Registro> Registros => Set<Registro>();
+    public DbSet<TaskItem> Tasks => Set<TaskItem>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
