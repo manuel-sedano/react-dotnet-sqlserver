@@ -63,3 +63,4 @@ public sealed class HealthCheckService : IHealthCheckService
         return result;
     }
 }
+
