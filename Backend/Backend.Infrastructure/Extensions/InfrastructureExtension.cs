@@ -81,7 +81,7 @@ public static class InfrastructureExtension
 
     private static IServiceCollection AddRepositories(this IServiceCollection services)
     {
-        // agregar servicios de repositorio aquí
+        services.AddScoped<ITaskRepository, TaskRepository>();
         return services;
     }
 
