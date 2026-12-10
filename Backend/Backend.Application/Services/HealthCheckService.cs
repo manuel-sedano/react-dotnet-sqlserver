@@ -63,3 +63,60 @@ public sealed class HealthCheckService : IHealthCheckService
         return result;
     }
 }
+
+/// <summary>Represents a task held by <see cref="TaskService"/>.</summary>
+public sealed class TaskItem
+{
+    public string Id { get; init; } = string.Empty;
+    public string Title { get; set; } = string.Empty;
+    public bool Completed { get; set; }
+}
+
+/// <summary>
+/// Thread-safe, in-memory storage for personal tasks. Values handed to callers are
+/// copies, so callers cannot mutate the collection or entries owned by the service.
+/// </summary>
+public sealed class TaskService
+{
+    private readonly object _sync = new();
+    private readonly List<TaskItem> _tasks = [];
+
+    /// <summary>Adds an incomplete task with a generated identifier.</summary>
+    public TaskItem Add(string title)
+    {
+        if (string.IsNullOrWhiteSpace(title))
+        {
+            throw new ArgumentException("A task title is required.", nameof(title));
+        }
+
+        var task = new TaskItem
+        {
+            Id = Guid.NewGuid().ToString("N"),
+            Title = title,
+            Completed = false
+        };
+
+        lock (_sync)
+        {
+            _tasks.Add(task);
+        }
+
+        return Copy(task);
+    }
+
+    /// <summary>Returns an ordered, independent snapshot of all stored tasks.</summary>
+    public List<TaskItem> List()
+    {
+        lock (_sync)
+        {
+            return _tasks.Select(Copy).ToList();
+        }
+    }
+
+    private static TaskItem Copy(TaskItem task) => new()
+    {
+        Id = task.Id,
+        Title = task.Title,
+        Completed = task.Completed
+    };
+}
