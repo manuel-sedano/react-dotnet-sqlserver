@@ -88,6 +88,7 @@ public static class InfrastructureExtension
     private static IServiceCollection AddServices(this IServiceCollection services)
     {
         services.AddScoped<IRegistroService, RegistroService>();
+        services.AddScoped<ITaskService, TaskService>();
         return services;
     }
 }
