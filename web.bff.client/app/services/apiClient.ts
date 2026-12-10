@@ -47,7 +47,7 @@ export async function getCsrfToken(signal?: AbortSignal): Promise<string> {
 type Method = 'GET' | 'HEAD' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 interface RequestOptions { method?: Method; body?: object; signal?: AbortSignal }
 
-/** Use relative versioned paths such as v1/registros; tokens never leave the BFF. */
+/** Use relative versioned paths such as v1/tasks; tokens never leave the BFF. */
 export async function apiRequest<T>(path: string, { method = 'GET', body, signal }: RequestOptions = {}): Promise<T> {
   const route = path.split('?')[0];
   if (!/^v[1-9]\d*\/[A-Za-z0-9_-]+(?:\/[A-Za-z0-9_-]+)*$/.test(route) || path.includes('#')) {
@@ -56,7 +56,7 @@ export async function apiRequest<T>(path: string, { method = 'GET', body, signal
   const headers: Record<string, string> = { Accept: 'application/json' };
   if (method !== 'GET' && method !== 'HEAD') headers['X-CSRF-TOKEN'] = await getCsrfToken(signal);
   if (body !== undefined) headers['Content-Type'] = 'application/json';
-  const response = await fetch(`/bff/api/${path}`, {
+  const response = await fetch(`/api/${path}`, {
     method, headers, body: body === undefined ? undefined : JSON.stringify(body),
     cache: 'no-store', credentials: 'same-origin', redirect: 'error', signal,
   });
