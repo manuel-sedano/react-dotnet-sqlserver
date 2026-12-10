@@ -11,7 +11,7 @@ namespace web.bff.Server.Controllers;
 /// <summary>Authenticated JSON proxy for versioned business API routes, never arbitrary hosts.</summary>
 [ApiController]
 [Authorize]
-[Route("bff/api/{**path}")]
+[Route("api/{**path}")]
 public sealed partial class ApiProxyController(IHttpClientFactory clients, IAntiforgery antiforgery, IConfiguration configuration) : ControllerBase
 {
     // Reject encoded delimiters, dot segments and non-business paths. Extend deliberately for new route formats.
@@ -68,7 +68,7 @@ public sealed partial class ApiProxyController(IHttpClientFactory clients, IAnti
                 && target.AbsolutePath.StartsWith("/api/", StringComparison.Ordinal)
                 && AllowedPath().IsMatch(target.AbsolutePath[5..]))
             {
-                Response.Headers.Location = "/bff" + target.PathAndQuery;
+                Response.Headers.Location = target.PathAndQuery;
             }
             if (HttpMethods.IsHead(Request.Method) || result.StatusCode == System.Net.HttpStatusCode.NoContent) return;
             var contentType = result.Content.Headers.ContentType;
