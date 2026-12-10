@@ -1,0 +1,27 @@
+# React is compiled once; no Node or development proxy is needed at runtime.
+FROM node:22-bookworm-slim AS frontend
+WORKDIR /src
+COPY web.bff.client/package*.json ./
+RUN npm ci --no-audit --no-fund
+COPY web.bff.client/ ./
+ENV VITE_APP_NAME="YPF Template"
+RUN npm run typecheck && npm run build
+
+FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+WORKDIR /src
+COPY infra/oidc/ infra/oidc/
+COPY web.bff.Server/web.bff.Server.csproj web.bff.Server/
+RUN dotnet restore web.bff.Server/web.bff.Server.csproj
+COPY web.bff.Server/ web.bff.Server/
+RUN dotnet publish web.bff.Server/web.bff.Server.csproj -c Release --no-restore -o /out
+
+FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
+USER root
+RUN apt-get update && apt-get install -y --no-install-recommends curl && rm -rf /var/lib/apt/lists/* \
+    && mkdir -p /app/keys /app/wwwroot && chown -R app:app /app
+WORKDIR /app
+COPY --from=build /out/ ./
+COPY --from=frontend /src/build/client/ ./wwwroot/
+USER app
+EXPOSE 8443
+ENTRYPOINT ["dotnet", "web.bff.Server.dll"]

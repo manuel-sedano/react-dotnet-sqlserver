@@ -1,0 +1,145 @@
+{
+  "realm": "ypf-template",
+  "enabled": true,
+  "displayName": "YPF Template (local)",
+  "sslRequired": "none",
+  "registrationAllowed": false,
+  "resetPasswordAllowed": false,
+  "loginWithEmailAllowed": true,
+  "duplicateEmailsAllowed": false,
+  "bruteForceProtected": true,
+  "accessTokenLifespan": 1800,
+  "ssoSessionIdleTimeout": 1800,
+  "ssoSessionMaxLifespan": 3600,
+  "roles": {
+    "realm": [
+      {
+        "name": "api.read",
+        "description": "Consulta registros"
+      },
+      {
+        "name": "api.write",
+        "description": "Modifica registros"
+      }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "ypf-template-api",
+      "name": "YPF API",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "bearerOnly": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false
+    },
+    {
+      "clientId": "ypf-template-bff",
+      "name": "YPF BFF",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "secret": "${BFF_CLIENT_SECRET}",
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "rootUrl": "https://localhost:8443",
+      "baseUrl": "/",
+      "redirectUris": [
+        "https://localhost:8443/signin-oidc"
+      ],
+      "webOrigins": [
+        "https://localhost:8443"
+      ],
+      "attributes": {
+        "post.logout.redirect.uris": "https://localhost:8443/signout-callback-oidc",
+        "pkce.code.challenge.method": "S256"
+      },
+      "protocolMappers": [
+        {
+          "name": "api-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.client.audience": "ypf-template-api",
+            "access.token.claim": "true",
+            "id.token.claim": "false"
+          }
+        },
+        {
+          "name": "roles",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-realm-role-mapper",
+          "consentRequired": false,
+          "config": {
+            "claim.name": "roles",
+            "jsonType.label": "String",
+            "multivalued": "true",
+            "access.token.claim": "true",
+            "id.token.claim": "true",
+            "userinfo.token.claim": "true"
+          }
+        }
+      ]
+    }
+  ],
+  "users": [
+    {
+      "username": "demo-writer",
+      "enabled": true,
+      "emailVerified": true,
+      "email": "demo-writer@example.test",
+      "firstName": "Demo",
+      "lastName": "Writer",
+      "realmRoles": [
+        "api.read",
+        "api.write"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${DEMO_WRITER_PASSWORD}",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "demo-reader",
+      "enabled": true,
+      "emailVerified": true,
+      "email": "demo-reader@example.test",
+      "firstName": "Demo",
+      "lastName": "Reader",
+      "realmRoles": [
+        "api.read"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${DEMO_READER_PASSWORD}",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "demo-denied",
+      "enabled": true,
+      "emailVerified": true,
+      "email": "demo-denied@example.test",
+      "firstName": "Demo",
+      "lastName": "Denied",
+      "realmRoles": [],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${DEMO_DENIED_PASSWORD}",
+          "temporary": false
+        }
+      ]
+    }
+  ]
+}

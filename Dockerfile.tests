@@ -1,0 +1,6 @@
+FROM mcr.microsoft.com/dotnet/sdk:10.0
+WORKDIR /src
+COPY infra/oidc/ infra/oidc/
+COPY Backend/ Backend/
+RUN dotnet restore Backend/Backend.sln
+ENTRYPOINT ["dotnet", "test", "Backend/Backend.sln", "--no-restore", "--logger", "console;verbosity=normal"]

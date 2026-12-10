@@ -1,0 +1,7 @@
+[
+  {
+    "label": "Registros",
+    "to": "/registros",
+    "permission": "registros.read"
+  }
+]

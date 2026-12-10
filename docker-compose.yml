@@ -1,0 +1,143 @@
+name: ypf-template
+services:
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_PID: Developer
+      MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD:?Run scripts/start-local.ps1 first}
+      MSSQL_MEMORY_LIMIT_MB: "2048"
+    volumes:
+      - sql-data:/var/opt/mssql
+    healthcheck:
+      test: ["CMD-SHELL", "SQLCMDPASSWORD=\"$$MSSQL_SA_PASSWORD\" /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -C -b -Q 'SELECT 1' >/dev/null"]
+      interval: 5s
+      timeout: 10s
+      retries: 40
+      start_period: 30s
+    networks: [data]
+  sqlserver-init:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    entrypoint: ["/bin/bash", "/init/init.sh"]
+    environment:
+      MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD:?Required}
+      BFF_DB_PASSWORD: ${BFF_DB_PASSWORD:?Required}
+      API_DB_PASSWORD: ${API_DB_PASSWORD:?Required}
+    volumes:
+      - ./infra/sql:/init:ro
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+    networks: [data]
+    restart: "no"
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.7.4
+    command: ["start-dev", "--import-realm"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: local-admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?Required}
+      KC_HOSTNAME: ${PREVIEW_KEYCLOAK_ORIGIN:-http://localhost:8080}
+      KC_HTTP_ENABLED: "true"
+      KC_HEALTH_ENABLED: "true"
+      KC_HTTP_MANAGEMENT_PORT: "9000"
+      KC_DB: dev-file
+      BFF_CLIENT_SECRET: ${BFF_CLIENT_SECRET:?Required}
+      DEMO_WRITER_PASSWORD: ${DEMO_WRITER_PASSWORD:?Required}
+      DEMO_READER_PASSWORD: ${DEMO_READER_PASSWORD:?Required}
+      DEMO_DENIED_PASSWORD: ${DEMO_DENIED_PASSWORD:?Required}
+    ports:
+      - "127.0.0.1:${PREVIEW_KEYCLOAK_PORT:-8080}:8080"
+    volumes:
+      - ${PREVIEW_REALM_FILE:-./infra/keycloak/realm-export.json}:/opt/keycloak/data/import/ypf-template-realm.json:ro
+      - keycloak-data:/opt/keycloak/data
+    healthcheck:
+      test: ["CMD", "/bin/bash", "-c", "{ printf 'GET /health/ready HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3; grep -q '200 OK' <&3; } 3<>/dev/tcp/127.0.0.1/9000"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 40s
+    networks: [identity]
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_HTTP_PORTS: "8080"
+      OpenId__Authority: ${PREVIEW_OIDC_AUTHORITY:-http://localhost:8080/realms/ypf-template}
+      OpenId__BackchannelBaseUrl: http://keycloak:8080
+      OpenId__Audience: ypf-template-api
+      OpenId__RequireHttpsMetadata: "false"
+      Database__Password: ${API_DB_PASSWORD:?Required}
+      ConnectionStrings__DefaultConnection: "Server=sqlserver,1433;Database=YpfTemplate;User Id=ypf_api;Encrypt=True;TrustServerCertificate=True;"
+    depends_on:
+      sqlserver-init:
+        condition: service_completed_successfully
+      keycloak:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8080/health"]
+      interval: 10s
+      timeout: 10s
+      retries: 20
+      start_period: 20s
+    networks: [data, identity, application]
+  bff:
+    build:
+      context: .
+      dockerfile: Dockerfile.bff
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_URLS: https://+:8443
+      ASPNETCORE_Kestrel__Certificates__Default__Path: /certs/localhost.pfx
+      ASPNETCORE_Kestrel__Certificates__Default__Password: ${CERT_PASSWORD:?Required}
+      Oidc__Authority: ${PREVIEW_OIDC_AUTHORITY:-http://localhost:8080/realms/ypf-template}
+      Oidc__BackchannelBaseUrl: http://keycloak:8080
+      Oidc__ClientId: ypf-template-bff
+      Oidc__ClientSecret: ${BFF_CLIENT_SECRET:?Required}
+      Api__BaseUrl: http://api:8080/
+      ConnectionStrings__DbCache: "Server=sqlserver,1433;Database=DistCache;User Id=ypf_bff;Password=${BFF_DB_PASSWORD:?Required};Encrypt=True;TrustServerCertificate=True;"
+      DataProtection__KeysPath: /app/keys
+      Preview__InstanceId: ${PREVIEW_INSTANCE_ID:-}
+    ports:
+      - "127.0.0.1:${PREVIEW_BFF_PORT:-8443}:8443"
+    volumes:
+      - ${PREVIEW_CERT_DIR:-./.local/certs}:/certs:ro
+      - bff-keys:/app/keys
+    depends_on:
+      sqlserver-init:
+        condition: service_completed_successfully
+      api:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+    healthcheck:
+      # Local self-signed certificate; this probe only checks readiness within its own container.
+      test: ["CMD", "curl", "-kfsS", "https://localhost:8443/health"]
+      interval: 10s
+      timeout: 10s
+      retries: 20
+      start_period: 20s
+    networks: [data, identity, application]
+  tests:
+    profiles: [test]
+    build:
+      context: .
+      dockerfile: Dockerfile.tests
+    environment:
+      API_DB_PASSWORD: ${API_DB_PASSWORD:?Required}
+      REQUIRE_SQL_TESTS: "1"
+    depends_on:
+      sqlserver-init:
+        condition: service_completed_successfully
+    networks: [data]
+volumes:
+  sql-data:
+  keycloak-data:
+  bff-keys:
+networks:
+  data:
+    internal: true
+  application:
+    internal: true
+  identity:

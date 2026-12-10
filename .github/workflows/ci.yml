@@ -1,0 +1,38 @@
+name: Template validation
+on:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - run: dotnet restore Backend/Backend.sln
+      - run: dotnet build Backend/Backend.sln --no-restore
+      - run: dotnet test Backend/Backend.sln --no-build --filter 'Category!=SqlServer' --collect 'XPlat Code Coverage'
+      - run: dotnet restore web.bff.Server/web.bff.Server.csproj
+      - run: dotnet build web.bff.Server/web.bff.Server.csproj --no-restore
+      - run: dotnet list Backend/Backend.sln package --vulnerable --include-transitive
+      - run: dotnet list web.bff.Server/web.bff.Server.csproj package --vulnerable --include-transitive
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web.bff.client
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: web.bff.client/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      - run: npm audit --audit-level=high

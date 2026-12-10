@@ -1,0 +1,107 @@
+{
+  "name": "React + .NET + SQL Server + Keycloak",
+  "shortDescription": "YPF full-stack template with React, ASP.NET Core BFF, .NET API, SQL Server and Keycloak OIDC.",
+  "userDescription": "# React + .NET + SQL Server + Keycloak\n\nA reusable YPF monorepo for web applications. React, TypeScript, React Router and Material UI provide the client. ASP.NET Core serves the compiled SPA and manages OIDC sessions, CSRF and an authenticated JSON proxy. The independent .NET business API follows Clean Architecture with MediatR, FluentValidation, EF Core and SQL Server.\n\n## Layout\n- `web.bff.client/`: UI, routes and typed API client.\n- `web.bff.Server/`: BFF, session and proxy.\n- `Backend/`: API, Application, Domain, Infrastructure and tests.\n- `infra/`: SQL migrations and local Keycloak.\n- `scripts/`, `docs/`, `.agents/skills/`: local lifecycle, handoff and YPF development guidance.\n\n## Included\n- Local Keycloak login and logout, role-based access, server-side tickets and CSRF protection.\n- Registros reference module with CQRS, DTOs, SQL CRUD, pagination and least-privilege database access.\n- Shared HTTP client, protected routes, Material UI shell, unit and SQL integration tests, client tests and smoke checks.\n- Docker Compose for local development and a separate checkout-scoped preview runtime.\n\n## Local preview\nRequires Node 22, Docker with Linux containers and Compose v2, and explicit trust of the generated localhost certificate (Windows PowerShell or OpenSSL on macOS/Linux). The HTTPS app intentionally blocks iframe embedding; use the top-level browser URL. Embedded Live Preview is not supported by the current reference Coding Platform viewer. The runtime and corporate deployment/security compliance still require validation. See `docs/preview.md` for details.",
+  "designContextFiles": [
+    "web.bff.client/app/app.css",
+    "web.bff.client/app/root.tsx",
+    "web.bff.client/app/components/menuDrawer.tsx",
+    "web.bff.client/app/components/footer.tsx",
+    "web.bff.client/app/components/materialUISwitch.tsx"
+  ],
+  "testingContextFiles": [
+    "Backend/Test/Backend.UnitTests/Backend.UnitTests.csproj",
+    "Backend/Test/Backend.IntegrationTests/Backend.IntegrationTests.csproj",
+    "Backend/Test/Backend.UnitTests/Registros/RegistroTests.cs",
+    "Backend/Test/Backend.IntegrationTests/RegistroSqlTests.cs",
+    "web.bff.client/package.json",
+    "web.bff.client/tests/apiClient.test.mjs",
+    "Dockerfile.tests",
+    "scripts/smoke-local.ps1",
+    ".github/workflows/ci.yml"
+  ],
+  "mergeContextFiles": [
+    "docker-compose.yml",
+    "web.bff.sln",
+    "Backend/Backend.sln",
+    "web.bff.client/package.json",
+    "web.bff.client/web.bff.client.esproj",
+    "web.bff.Server/web.bff.Server.csproj",
+    "Backend/Backend.Api/Backend.Api.csproj",
+    "Backend/Backend.Application/Backend.Application.csproj",
+    "Backend/Backend.Domain/Backend.Domain.csproj",
+    "Backend/Backend.Infrastructure/Backend.Infrastructure.csproj",
+    "Backend/Test/Backend.UnitTests/Backend.UnitTests.csproj",
+    "Backend/Test/Backend.IntegrationTests/Backend.IntegrationTests.csproj"
+  ],
+  "skills": [
+    {
+      "repository": "https://github.com/FridaZeroTemplates/react-dotnet-sqlserver",
+      "skill": "dotnet-api-clean-architecture"
+    },
+    {
+      "repository": "https://github.com/FridaZeroTemplates/react-dotnet-sqlserver",
+      "skill": "powershell-compatibility"
+    },
+    {
+      "repository": "https://github.com/FridaZeroTemplates/react-dotnet-sqlserver",
+      "skill": "react-mui-bff-frontend"
+    },
+    {
+      "repository": "https://github.com/FridaZeroTemplates/react-dotnet-sqlserver",
+      "skill": "ypf-clean-code"
+    },
+    {
+      "repository": "https://github.com/FridaZeroTemplates/react-dotnet-sqlserver",
+      "skill": "ypf-gitflow"
+    },
+    {
+      "repository": "https://github.com/FridaZeroTemplates/react-dotnet-sqlserver",
+      "skill": "ypf-http-security-headers"
+    },
+    {
+      "repository": "https://github.com/FridaZeroTemplates/react-dotnet-sqlserver",
+      "skill": "ypf-lineamientos"
+    },
+    {
+      "repository": "https://github.com/FridaZeroTemplates/react-dotnet-sqlserver",
+      "skill": "ypf-rest-api-design"
+    },
+    {
+      "repository": "https://github.com/FridaZeroTemplates/react-dotnet-sqlserver",
+      "skill": "ypf-secure-coding"
+    },
+    {
+      "repository": "https://github.com/FridaZeroTemplates/react-dotnet-sqlserver",
+      "skill": "ypf-security-scanning"
+    },
+    {
+      "repository": "https://github.com/FridaZeroTemplates/react-dotnet-sqlserver",
+      "skill": "ypf-sql-database"
+    },
+    {
+      "repository": "https://github.com/FridaZeroTemplates/react-dotnet-sqlserver",
+      "skill": "ypf-uiux-heuristics"
+    }
+  ],
+  "runtime": {
+    "installCommand": "node scripts/preview.mjs --prepare",
+    "previewServiceId": "bff",
+    "services": [
+      {
+        "id": "bff",
+        "kind": "longRunning",
+        "command": "node scripts/preview.mjs --run",
+        "port": {
+          "mode": "discovered",
+          "readiness": {
+            "urlPattern": "Local BFF ready:\\s+(https://localhost:\\d+)",
+            "httpPath": "/health",
+            "timeoutMs": 900000
+          }
+        },
+        "stopCommand": "node scripts/preview.mjs --stop"
+      }
+    ]
+  }
+}

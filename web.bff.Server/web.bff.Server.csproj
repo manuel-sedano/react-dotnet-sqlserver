@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.OpenIdConnect" Version="10.0.13" />
+    <PackageReference Include="Microsoft.Extensions.Caching.SqlServer" Version="10.0.2" />
+    <PackageReference Include="Serilog.AspNetCore" Version="10.0.0" />
+    <PackageReference Include="Microsoft.AspNetCore.SpaProxy" Version="10.0.0" />
+    <Compile Include="../infra/oidc/LocalBackchannelHandler.cs" Link="Auth/LocalBackchannelHandler.cs" />
+  </ItemGroup>
+  <!-- Optional IDE-only startup; Compose builds the SPA explicitly, without the Windows esproj SDK. -->
+  <PropertyGroup Condition="'$(EnableSpaDevelopmentProxy)' == 'true'">
+    <SpaRoot>../web.bff.client/</SpaRoot>
+    <SpaProxyLaunchCommand>npm run dev</SpaProxyLaunchCommand>
+    <SpaProxyServerUrl>http://localhost:5173</SpaProxyServerUrl>
+  </PropertyGroup>
+</Project>
